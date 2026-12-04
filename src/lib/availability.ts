@@ -29,7 +29,9 @@ export function validateInterval(
   if (end - start > 120) {
     return {
       valid: false,
-      reason: 'Bookings cannot be longer than 120 minutes.',
+      reason: `This booking is ${end - start} minutes long; the maximum is 120 minutes. Choose an end time no later than ${minutesToLabel(
+        start + 120
+      )}.`,
     };
   }
   return { valid: true };

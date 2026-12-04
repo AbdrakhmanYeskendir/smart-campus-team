@@ -50,7 +50,7 @@ describe('evaluateRequest (original AC1-AC5 through the form entry point)', () =
   it('T25 AC2: 121 minutes -> unavailable', () => {
     expect(ask(makeRoom(), '11:00', '13:01')).toEqual({
       status: 'unavailable',
-      reason: 'Bookings cannot be longer than 120 minutes.',
+      reason: 'This booking is 121 minutes long; the maximum is 120 minutes. Choose an end time no later than 13:00.',
     });
   });
 

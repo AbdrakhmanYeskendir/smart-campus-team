@@ -59,7 +59,7 @@ describe('integration: catalog -> filters -> selected room -> deterministic rule
     expect(ask(room('c-305'), '10:00', '12:00')).toEqual({ status: 'available' });
     expect(ask(room('c-305'), '10:00', '12:01')).toEqual({
       status: 'unavailable',
-      reason: 'Bookings cannot be longer than 120 minutes.',
+      reason: 'This booking is 121 minutes long; the maximum is 120 minutes. Choose an end time no later than 12:00.',
     });
   });
 
