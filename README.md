@@ -77,3 +77,9 @@ b2e650c refactor(state): single rule that clears the result on any input change;
 * No DOM/component tests: that would need extra dev dependencies. UI behaviour is covered at reducer level and by manual screenshots.
 * The visual layout on phones is checked manually only.
 * `canBook` moved to `src/lib/legacyBooking.ts` in A5; the 17 original tests changed only their import line.
+
+## Team workflow (Practice #13)
+- `main` is protected: changes only through a pull request with 1 approving review and green CI.
+- One issue -> one branch (`fix/...`, `test/...`) -> one PR that says `Closes #N`.
+- Setup: `npm ci`. Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
+- Data is fictional (`src/data.ts`). Never commit `.env`, secrets, `node_modules` or `dist` (see `.gitignore`).
