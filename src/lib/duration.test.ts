@@ -1,10 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { evaluateRequest } from './availabilityRequest';
+import { ROOMS } from '../data';
 import type { Room } from '../types';
 
 // Regression tests for #3: booking duration at the 0 / 120 / 121 minute boundaries.
 
 const NOW = '08:00';
+const CATALOG_NOW = '08:30'; // supplied current time used by the UI
+
+function catalogRoom(id: string): Room {
+  const room = ROOMS.find((r) => r.id === id);
+  if (!room) throw new Error(`room ${id} not in ROOMS`);
+  return room;
+}
 
 // Free room: no bookings, so only the duration rule can decide.
 function freeRoom(): Room {
@@ -59,9 +67,16 @@ describe('duration boundaries (0 / 120 / 121 minutes)', () => {
     expect(ask(freeRoom(), '10:00', '10:01')).toEqual({ status: 'available' });
   });
 
-  it('D07: the suggested end time is itself accepted', () => {
-    expect(ask(freeRoom(), '09:15', '11:16').status).toBe('unavailable');
-    expect(ask(freeRoom(), '09:15', '11:15')).toEqual({ status: 'available' });
+  it('D07: the end time suggested by the 121-minute message is itself accepted', () => {
+    const rejected = ask(freeRoom(), '09:15', '11:16', CATALOG_NOW);
+    expect(rejected.status).toBe('unavailable');
+    const reason = rejected.status === 'unavailable' ? rejected.reason : '';
+    const match = reason.match(/no later than (\d\d:\d\d)/);
+    expect(match).not.toBeNull();
+    const suggestedEnd = match![1];
+    expect(ask(freeRoom(), '09:15', suggestedEnd, CATALOG_NOW)).toEqual({
+      status: 'available',
+    });
   });
 
   it('D08: evaluating a request never mutates the room', () => {
@@ -73,5 +88,29 @@ describe('duration boundaries (0 / 120 / 121 minutes)', () => {
     ask(room, '10:00', '12:01');
     ask(room, '10:00', '12:00');
     expect(JSON.stringify(room)).toBe(before);
+  });
+});
+
+// Retest the other rules on the real catalog after the message change (review on #4).
+describe('other rules still decide on catalog rooms', () => {
+  it('D09: overlap with Study Group on E-004 (11:59-12:30) -> unavailable', () => {
+    const decision = ask(catalogRoom('e-004'), '11:59', '12:30', CATALOG_NOW);
+    expect(decision.status).toBe('unavailable');
+    expect(decision.status === 'unavailable' && decision.reason).toContain('Study Group');
+  });
+
+  it('D10: intervals touching Study Group on E-004 -> available', () => {
+    expect(ask(catalogRoom('e-004'), '11:00', '12:00', CATALOG_NOW)).toEqual({
+      status: 'available',
+    });
+    expect(ask(catalogRoom('e-004'), '13:00', '14:00', CATALOG_NOW)).toEqual({
+      status: 'available',
+    });
+  });
+
+  it('D11: blocked room A-102 (10:30-11:30) -> unavailable', () => {
+    const decision = ask(catalogRoom('a-102'), '10:30', '11:30', CATALOG_NOW);
+    expect(decision.status).toBe('unavailable');
+    expect(decision.status === 'unavailable' && decision.reason).toContain('blocked');
   });
 });
